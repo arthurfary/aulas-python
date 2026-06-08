@@ -1,13 +1,19 @@
-# variáveis no python são tipadas automaticamente
+# Variáveis no Python são tipadas automaticamente pelo valor atribuído.
+# Tipos primitivos: int, float, str, bool
 
 minha_variavel = 5
 
-# A convenção de nomenclatura no Python é snake_casing
-# Onde cada palavra é separada por "_"
+# Convenção de nomenclatura: snake_case
+# Operadores: + - * /  //  %  **
+#             adição, subtração, multiplicação, divisão,
+#             divisão inteira, módulo (resto), potência
 
 minha_segunda_variavel = minha_variavel - 2
 
-# Para converter uma variável, usa-se uma função como int() ou str()
-# Essas funções retorna o valor convertido.
+# Conversão de tipos: int(), float(), str()
+# Necessário ao misturar tipos — concatenar str + int causa TypeError.
+# Alternativa mais comum: f-strings  →  f"resultado: {minha_segunda_variavel}"
 
 numero_em_string = str(minha_segunda_variavel)
+
+# type(variavel) retorna o tipo de qualquer variável.

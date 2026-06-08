@@ -1,15 +1,16 @@
-# Exemplo 1: Olá mundo simpless
+# Exemplo 1: Olá mundo simples
 
 print("Hello World!")
 
 
 # Exemplo 2: Olá mundo com variável
 
-# Para criar uma variável simplesmente digite um nome "=" um valor.
-# No Python, a tipagem é automática: Como resultado da função "input()"
-# É uma string, a variável `nome` será uma string.
+# input() sempre retorna string — o tipo da variável `nome` será str.
 nome = input("Digite seu nome: ")
 
 saudacao = "Olá " + nome
 
 print(saudacao)
+
+# Alternativa: print() aceita múltiplos argumentos e adiciona espaço entre eles.
+# print("Olá", nome)
