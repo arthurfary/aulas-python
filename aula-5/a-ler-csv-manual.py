@@ -1,7 +1,7 @@
 # CSV significa Comma-Separated Values (valores separados por vírgula).
 # É um arquivo de texto comum — podemos abri-lo com open() como qualquer outro.
 
-with open("produtos.csv") as arquivo:
+with open("produtos.csv", encoding="utf-8") as arquivo:
     linhas = arquivo.readlines()
 
 # A primeira linha costuma ser o cabeçalho: os nomes das colunas.
@@ -15,7 +15,7 @@ print("Colunas:", cabecalho)
 # ou seja, os dados, ignorando o cabeçalho.
 dados = linhas[1:]
 
-print("\nDados:")
+print("\nDados brutos:")
 for linha in dados:
     campos = linha.strip().split(",")
     print(campos)
@@ -33,11 +33,12 @@ for linha in dados:
     print(nome, "->", preco)
 
 
-# Podemos combinar zip() com o cabeçalho para criar um dicionário por linha —
-# a mesma ideia do DictReader, mas feita na mão.
-print("\nComo dicionários:")
+# zip(cabecalho, campos) emparelha cada nome de coluna com o valor correspondente.
+# zip(["nome", "preco"], ["Notebook", "3500.00"]) -> [("nome", "Notebook"), ...]
+# Com isso, podemos iterar sobre pares (nome_coluna, valor) — útil para gerar XML.
+print("\nPares coluna → valor:")
 for linha in dados:
     campos = linha.strip().split(",")
-    produto = dict(zip(cabecalho, campos))
-    print(produto)
-# {'nome': 'Notebook', 'preco': '3500.00', 'quantidade': '10'}
+    for tag, valor in zip(cabecalho, campos):
+        print(tag, "=", valor)
+    print()

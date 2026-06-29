@@ -1,12 +1,10 @@
 # Aula 5
 
-Esta aula cobre geração de HTML a partir de um arquivo CSV em Python. Assume domínio do conteúdo das Aulas 0, 1, 2, 3 e 4.
+Esta aula cobre geração de XML a partir de um arquivo CSV em Python. Assume domínio do conteúdo das Aulas 0, 1, 2, 3 e 4.
 
 ## A. O formato CSV e como ler manualmente
 
-CSV significa *Comma-Separated Values* — valores separados por vírgula. É um dos formatos mais simples e universais para guardar dados em tabela: listas de produtos, cadastros de alunos, exportações de planilha. Praticamente todo programa que lida com dados consegue ler e escrever CSV.
-
-Um arquivo CSV típico tem esta cara:
+CSV significa *Comma-Separated Values* — valores separados por vírgula. É um dos formatos mais simples e universais para guardar dados em tabela: listas de produtos, cadastros, exportações de planilha. Um arquivo CSV típico tem esta cara:
 
 ```
 nome,preco,quantidade
@@ -14,87 +12,87 @@ Notebook,3500.00,10
 Mouse,89.90,50
 ```
 
-A **primeira linha** costuma ser o cabeçalho — os nomes das colunas. As demais são os dados. Cada coluna é separada por vírgula, cada linha é uma entrada.
-
-CSV é só um arquivo de texto comum. Já sabemos abrir e ler arquivos (Aula 3) — podemos ler linha a linha e separar os campos com `.split(",")`:
+A **primeira linha** costuma ser o cabeçalho — os nomes das colunas. As demais são os dados. CSV é só um arquivo de texto comum — podemos abri-lo com `open()` e separar os campos com `.split(",")`:
 
 ```python
 with open("produtos.csv", encoding="utf-8") as arquivo:
     linhas = arquivo.readlines()
 
-cabecalho = linhas[0].strip().split(",")
-print(cabecalho)   # ['nome', 'preco', 'quantidade']
-
-dados = linhas[1:]   # fatia que pega do segundo elemento em diante
+cabecalho = linhas[0].strip().split(",")   # ['nome', 'preco', 'quantidade']
+dados = linhas[1:]                          # fatia: tudo a partir do índice 1
 
 for linha in dados:
     campos = linha.strip().split(",")
     print(campos)   # ['Notebook', '3500.00', '10'], etc.
 ```
 
-`linhas[1:]` é uma fatia (*slice*) — já vista na Aula 1 — que seleciona tudo a partir do índice 1, pulando a linha 0, que é o cabeçalho.
+`linhas[1:]` é uma fatia (*slice*) — seleciona tudo a partir do índice 1, pulando o cabeçalho. Passamos `encoding="utf-8"` no `open()` para garantir que acentos sejam lidos corretamente.
 
-Passamos `encoding="utf-8"` no `open()` para garantir que acentos e caracteres especiais sejam lidos corretamente. Boa prática adotar isso em todos os arquivos de texto.
+Uma função útil para o que vem a seguir: `zip()`. Ela emparelha dois iteráveis posição a posição:
+
+```python
+zip(["nome", "preco"], ["Notebook", "3500.00"])
+# -> [("nome", "Notebook"), ("preco", "3500.00")]
+```
+
+Iterar com `for tag, valor in zip(cabecalho, campos)` nos dá ao mesmo tempo o nome da coluna e o valor — exatamente o que precisamos para construir tags XML dinamicamente.
 
 Observe o exemplo em [a-ler-csv-manual.py](./a-ler-csv-manual.py). Use o arquivo [produtos.csv](./produtos.csv) incluído nesta pasta para testar.
 
-## B. Escrevendo HTML como string
+## B. O formato XML e como gerá-lo como string
 
-HTML é uma linguagem de marcação — arquivos `.html` são só texto com **tags** que dizem ao navegador como exibir o conteúdo. E como é texto, podemos gerá-lo com o `.write()` já conhecido.
+XML *(eXtensible Markup Language)* é uma linguagem de marcação com uma diferença fundamental em relação ao HTML: **você define os próprios nomes das tags**. Não há tags predefinidas — as tags descrevem os dados que carregam:
 
-A abordagem mais direta: construir uma string e concatenar as tags uma a uma. Não usamos indentação no HTML que geramos — o navegador ignora isso, e sem indentação o código Python fica mais simples:
-
-```python
-html = "<html>"
-html += "<head><meta charset='utf-8'><title>Produtos</title></head>"
-html += "<body>"
-html += "<h1>Lista de Produtos</h1>"
-html += "</body>"
-html += "</html>"
-
-with open("saida.html", "w", encoding="utf-8") as arquivo:
-    arquivo.write(html)
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<produtos>
+  <produto>
+    <nome>Notebook</nome>
+    <preco>3500.00</preco>
+    <quantidade>10</quantidade>
+  </produto>
+</produtos>
 ```
 
-Ao abrir `saida.html` no navegador, o título aparece na aba e o `<h1>` é exibido em destaque — mesmo o HTML estando tudo em uma linha, sem espaços.
+Três regras que o XML exige e o HTML perdoa:
 
-Para exibir dados em tabela, usamos estas tags:
+1. **Declaração XML**: o arquivo deve começar com `<?xml version="1.0" encoding="utf-8"?>`.
+2. **Elemento raiz único**: todo o conteúdo deve estar dentro de um único elemento envolvente — aqui, `<produtos>`.
+3. **Toda tag aberta deve ser fechada**: `<nome>Notebook</nome>`. Tags sem conteúdo podem ser autofechadas: `<vazio/>`.
 
-| Tag | Função |
-|-----|--------|
-| `<table>` | Define a tabela inteira |
-| `<tr>` | *Table row* — uma linha da tabela |
-| `<th>` | *Table header* — célula de cabeçalho (negrito por padrão) |
-| `<td>` | *Table data* — célula de dado comum |
-
-O atributo `border='1'` na `<table>` faz aparecer as bordas. Sem ele, a tabela existe mas fica invisível.
+Como XML é texto puro, geramos exatamente como textos comuns — concatenando strings:
 
 ```python
-html = "<html>"
-html += "<head><meta charset='utf-8'><title>Produtos</title></head>"
-html += "<body>"
-html += "<table border='1'>"
+xml = "<?xml version='1.0' encoding='utf-8'?>"
+xml += "<produtos>"
+xml += "<produto>"
+xml += "<nome>Notebook</nome>"
+xml += "<preco>3500.00</preco>"
+xml += "<quantidade>10</quantidade>"
+xml += "</produto>"
+xml += "</produtos>"
 
-html += "<tr>"
-html += "<th>Nome</th><th>Preço</th>"
-html += "</tr>"
-
-html += "<tr>"
-html += "<td>Notebook</td><td>3500.00</td>"
-html += "</tr>"
-
-html += "</table>"
-html += "</body>"
-html += "</html>"
+with open("produtos.xml", "w", encoding="utf-8") as arquivo:
+    arquivo.write(xml)
 ```
 
-Cada produto virou um `<tr>` com seus campos dentro de `<td>`. Funciona — mas estamos escrevendo os dados na mão. A próxima seção automatiza isso lendo o CSV.
+Sem indentação — o XML fica compacto, tudo em uma linha, mas é completamente válido. Qualquer *parser* (programa que lê XML) processa normalmente.
 
-Observe o exemplo em [b-html-manual.py](./b-html-manual.py).
+Além de conteúdo entre tags, elementos podem ter **atributos** — dados extras dentro da tag de abertura:
 
-## C. CSV → HTML: a solução manual completa
+```xml
+<produto id="1" categoria="informatica">
+  <nome>Notebook</nome>
+</produto>
+```
 
-Com o que vimos nas seções A e B, já temos tudo para montar o programa completo. A ideia central é percorrer o CSV com um `for` e, a cada linha, adicionar um `<tr>` no HTML:
+No Python, basta incluir na string: `"<produto id='1' categoria='informatica'>"`.
+
+Observe o exemplo em [b-xml-manual.py](./b-xml-manual.py).
+
+## C. CSV → XML: a solução manual completa
+
+Com leitura de CSV (seção A) e geração de XML como string (seção B), temos tudo para o programa completo:
 
 ```python
 with open("produtos.csv", encoding="utf-8") as arquivo:
@@ -103,135 +101,113 @@ with open("produtos.csv", encoding="utf-8") as arquivo:
 cabecalho = linhas[0].strip().split(",")
 dados = linhas[1:]
 
-html = "<html>"
-html += "<head><meta charset='utf-8'><title>Produtos</title></head>"
-html += "<body>"
-html += "<h1>Lista de Produtos</h1>"
-html += "<table border='1'>"
+xml = "<?xml version='1.0' encoding='utf-8'?>"
+xml += "<produtos>"
 
-# Cabeçalho da tabela: percorre os nomes das colunas e gera um <th> para cada
-html += "<tr>"
-for campo in cabecalho:
-    html += "<th>" + campo + "</th>"
-html += "</tr>"
-
-# Dados: cada linha do CSV vira um <tr>, cada campo dentro dela vira um <td>
 for linha in dados:
     campos = linha.strip().split(",")
-    html += "<tr>"
-    for campo in campos:
-        html += "<td>" + campo + "</td>"
-    html += "</tr>"
+    xml += "<produto>"
+    for tag, valor in zip(cabecalho, campos):
+        xml += "<" + tag + ">" + valor + "</" + tag + ">"
+    xml += "</produto>"
 
-html += "</table>"
-html += "</body>"
-html += "</html>"
+xml += "</produtos>"
 
-with open("produtos.html", "w", encoding="utf-8") as arquivo:
-    arquivo.write(html)
+with open("produtos.xml", "w", encoding="utf-8") as arquivo:
+    arquivo.write(xml)
 ```
 
-O ponto mais importante aqui é que o loop do cabeçalho gera os `<th>` **dinamicamente** — sem saber de antemão quantas colunas existem. Se o CSV ganhar uma coluna amanhã, o programa já a inclui na tabela automaticamente. A mesma lógica vale para as linhas de dados.
+O ponto central: `zip(cabecalho, campos)` emparelha cada nome de coluna com o valor da linha correspondente. Com isso, as tags são construídas dinamicamente — sem precisar saber de antemão quais são as colunas. Se o CSV ganhar uma coluna amanhã, o programa já a inclui no XML automaticamente.
 
-Observe o exemplo em [c-csv-para-html-manual.py](./c-csv-para-html-manual.py).
+**Limitação importante**: e se um valor contiver `<`, `>` ou `&`? Por exemplo, `"Cabo USB & Adaptador <1m>"`. A concatenação geraria XML inválido — o *parser* recusaria o arquivo porque não consegue distinguir o `<` do valor de um `<` que abre uma tag. Na abordagem manual, seria preciso substituir esses caracteres manualmente. A seção D resolve isso.
 
-## D. O módulo `csv`
+Observe o exemplo em [c-csv-para-xml-manual.py](./c-csv-para-xml-manual.py).
 
-A abordagem manual com `.split(",")` tem uma limitação: e se um campo contiver vírgula?
+## D. Os módulos `csv` e `xml.etree.ElementTree`
 
-```
-nome,cidade
-João,São Paulo
-Maria,"Rio de Janeiro, RJ"
-```
+Python tem dois módulos da biblioteca padrão que resolvem os dois problemas da abordagem manual:
 
-O `.split(",")` quebraria `"Rio de Janeiro, RJ"` em dois campos — `"Rio de Janeiro"` e `" RJ"` — o que é errado. O formato CSV define que campos com vírgula devem ser envolvidos por aspas, mas implementar essa lógica na mão seria trabalhoso.
+- `csv` — lida corretamente com vírgulas dentro de campos entre aspas
+- `xml.etree.ElementTree` — garante XML válido, inclusive escapando caracteres especiais
 
-Python tem um módulo chamado `csv` que resolve isso. Módulos são conjuntos de código prontos que acompanham o Python — a chamada **biblioteca padrão**. Para usar um módulo, usamos `import` no topo do arquivo:
+Ambos são importados com `import`. O `as ET` é um **alias** — um apelido para evitar escrever o nome longo toda hora:
 
 ```python
 import csv
+import xml.etree.ElementTree as ET
 ```
 
-A partir daí, `csv.` dá acesso a tudo que o módulo oferece.
+### Lendo com `csv.DictReader`
 
-### `csv.reader`
-
-`csv.reader` lê o arquivo linha a linha, já separando os campos e tratando as aspas corretamente:
+`DictReader` transforma cada linha em um dicionário, acessível pelo nome da coluna:
 
 ```python
-import csv
-
 with open("produtos.csv", encoding="utf-8") as arquivo:
-    leitor = csv.reader(arquivo)
-    cabecalho = next(leitor)   # avança uma posição e retorna a primeira linha
-    for linha in leitor:       # a partir daqui, só os dados
-        print(linha)
+    leitor = csv.DictReader(arquivo)
+    campos = leitor.fieldnames    # nomes das colunas: ['nome', 'preco', 'quantidade']
+    dados = list(leitor)          # lista de dicionários: [{'nome': 'Notebook', ...}, ...]
 ```
 
-`next()` é uma função built-in que avança um iterador uma posição e retorna o que estava lá. Depois de chamar `next(leitor)`, o `for` começa da linha seguinte — os dados, sem o cabeçalho.
+### Gerando XML com `ElementTree`
 
-### `csv.DictReader`
+`ElementTree` representa o XML como uma **árvore de objetos** em memória. Em vez de strings, criamos objetos que representam cada elemento e os encaixamos uns dentro dos outros:
 
-Uma variação mais prática é o `csv.DictReader`. Ele usa o cabeçalho como chave e transforma cada linha em um dicionário:
+```python
+raiz = ET.Element("produtos")           # cria <produtos> — o elemento raiz
+
+produto = ET.SubElement(raiz, "produto")    # cria <produto> como filho de <produtos>
+
+filho = ET.SubElement(produto, "nome")      # cria <nome> como filho de <produto>
+filho.text = "Notebook"                     # .text define o conteúdo: <nome>Notebook</nome>
+```
+
+### Solução completa
 
 ```python
 import csv
+import xml.etree.ElementTree as ET
 
 with open("produtos.csv", encoding="utf-8") as arquivo:
     leitor = csv.DictReader(arquivo)
-    for linha in leitor:
-        print(linha["nome"], "->", linha["preco"])
-```
+    campos = leitor.fieldnames
+    dados = list(leitor)
 
-Em vez de `linha[0]` e `linha[1]`, usamos `linha["nome"]` e `linha["preco"]` — muito mais legível quando o CSV tem muitas colunas. O `DictReader` já pula o cabeçalho automaticamente.
-
-### Solução completa com `DictReader`
-
-```python
-import csv
-
-with open("produtos.csv", encoding="utf-8") as arquivo:
-    leitor = csv.DictReader(arquivo)
-    campos = leitor.fieldnames    # lista dos nomes das colunas
-    dados = list(leitor)          # converte o restante do iterador para lista
-
-html = "<html>"
-html += "<head><meta charset='utf-8'><title>Produtos</title></head>"
-html += "<body>"
-html += "<h1>Lista de Produtos</h1>"
-html += "<table border='1'>"
-
-html += "<tr>"
-for campo in campos:
-    html += "<th>" + campo + "</th>"
-html += "</tr>"
+raiz = ET.Element("produtos")
 
 for linha in dados:
-    html += "<tr>"
+    produto = ET.SubElement(raiz, "produto")
     for campo in campos:
-        html += "<td>" + linha[campo] + "</td>"
-    html += "</tr>"
+        filho = ET.SubElement(produto, campo)
+        filho.text = linha[campo]
 
-html += "</table>"
-html += "</body>"
-html += "</html>"
+ET.indent(raiz, space="  ")   # adiciona indentação (Python 3.9+)
 
-with open("produtos.html", "w", encoding="utf-8") as arquivo:
-    arquivo.write(html)
+arvore = ET.ElementTree(raiz)
+arvore.write("produtos.xml", encoding="utf-8", xml_declaration=True)
 ```
 
-A estrutura do HTML é idêntica à da seção C. A diferença está na leitura: `leitor.fieldnames` devolve a lista de colunas e `linha[campo]` acessa cada campo pelo nome — mais robusto e mais legível que índices numéricos.
+`ET.indent()` percorre a árvore e insere quebras de linha e espaços — o XML gerado fica legível para humanos, diferente do compacto da abordagem manual. `xml_declaration=True` adiciona a linha `<?xml ...?>` automaticamente.
 
-Observe o exemplo em [d-modulo-csv.py](./d-modulo-csv.py).
+### O ganho mais importante: escaping automático
+
+Se um valor contiver `<`, `>` ou `&`, o `ElementTree` os converte para entidades XML sem nenhum código extra:
+
+```python
+filho.text = "Cabo & Adaptador <USB>"
+# escrito no arquivo como: <nome>Cabo &amp; Adaptador &lt;USB&gt;</nome>
+```
+
+Na abordagem manual, esse valor quebraria o arquivo XML. Com `ElementTree`, é tratado corretamente.
+
+Observe o exemplo em [d-modulo-csv-e-xml.py](./d-modulo-csv-e-xml.py).
 
 ## Proposta de Exercícios
 
-1. Adicione um **rodapé de totais** ao HTML gerado. Depois de fechar o `</tbody>`, adicione um `<tfoot>` com uma linha de totais: a soma da coluna `quantidade` e a soma do valor total em estoque (que é `preco * quantidade` para cada produto — lembre-se de converter as strings para `float` e `int` antes de multiplicar). Pesquise as tags `<tfoot>` e `<b>` para destacar os valores.
+1. Adicione um **atributo `indice`** ao elemento `<produto>`, indicando a posição do produto no arquivo (1, 2, 3...). Na abordagem com `ElementTree`, use `produto.set("indice", str(i))` antes de adicionar os filhos — pesquise `.set()` na documentação. Na abordagem manual, inclua o atributo diretamente na string de abertura da tag.
 
-2. Crie um arquivo `notas.csv` com colunas `aluno` e `nota` (insira pelo menos cinco alunos com notas variadas). Gere um `notas.html` onde a célula da nota seja **colorida**: verde (`style="background:lightgreen"`) para nota ≥ 7, vermelho (`style="background:tomato"`) para nota < 7. A cor vai como atributo na tag `<td>`, por exemplo: `<td style="background:lightgreen">8.5</td>`. Use um `if` para escolher a cor antes de montar a string da célula.
+2. Crie um arquivo `notas.csv` com colunas `aluno` e `nota` (pelo menos cinco alunos com notas variadas). Gere um `notas.xml` onde cada elemento `<aluno>` tenha um atributo `situacao` com o valor `"aprovado"` (nota ≥ 7) ou `"reprovado"` (nota < 7). Use `float()` para converter a nota antes de comparar.
 
-3. Generalize a solução da seção C em uma **função** `csv_para_html(caminho_csv, caminho_html, titulo)` que receba o caminho do CSV de entrada, o caminho do HTML de saída e um título para a página. A função não deve depender de nomes de colunas fixos — deve funcionar com qualquer CSV. Teste chamando-a com `produtos.csv` e com um CSV diferente que você mesmo crie.
+3. Generalize a solução da seção C em uma **função** `csv_para_xml(caminho_csv, caminho_xml, tag_raiz, tag_linha)` onde `tag_raiz` é o nome do elemento raiz e `tag_linha` é o nome de cada elemento filho. A função não deve depender de nomes de colunas fixos. Teste com `produtos.csv` usando `tag_raiz="produtos"` e `tag_linha="produto"`, e depois com um CSV diferente que você mesmo criar.
 
 - Não hesite de procurar na internet documentações e exemplos.
 - Evite usar IA.
